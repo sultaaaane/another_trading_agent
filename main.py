@@ -187,6 +187,7 @@ def phase3_ppo(
 
         record = run_rollout(task, graph, rollout_id=f"p3-{i:03d}")
         ppo.update(variant_idx, record.reward)
+        ppo.save()  # Save Q-values to disk
         new_records.append(record)
 
     ppo.summary_table()
@@ -210,6 +211,7 @@ def phase4_bandit(records: List[RolloutRecord]) -> ContextualBanditRL:
     for r in records:
         if r.cio_choice is not None and r.thesis_texts:
             bandit.update(r.thesis_texts, r.cio_choice, r.reward)
+            bandit.save()  # Save CIO bandit policy to disk
             trained += 1
 
     console.print(f"  [Bandit] Trained on {trained} rollouts with valid CIO choices")

@@ -42,7 +42,7 @@ STRATEGIST_LLM = ChatOllama(
 
 # Tier 3 — Largest, most critical (Review Board + Portfolio Manager)
 REVIEW_LLM = ChatOllama(
-    model="mixtral",
+    model="mistral",
     temperature=0.0,
 )
 

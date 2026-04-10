@@ -20,6 +20,11 @@ Implements three learning algorithms, one per agent tier:
      downstream reward, updating after every rollout.
 """
 
+from rich.table import Table
+import joblib
+import json
+
+from tools import TradingTask
 import json
 import os
 import time
@@ -199,6 +204,16 @@ class PromptPPO:
             table.add_row(str(i), f"{q:.3f}", str(c), p[:60] + "…")
         console.print(table)
 
+    def save(self, filepath: str = "prompt_ppo_state.json"):
+        """Saves the PPO Q-values to disk."""
+        data = {
+            "q_values": self.q_values,
+            "counts": self.counts,
+            "epsilon": self.epsilon,
+        }
+        with open(filepath, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+
 
 # ─────────────────────────────────────────────
 # 3. Contextual Bandit — CIO selection policy
@@ -281,3 +296,7 @@ class ContextualBanditRL:
             table.add_row(label, str(len(rewards)), avg)
         console.print(f"  [Bandit] Total updates: {self.update_count}")
         console.print(table)
+
+    def save(self, filepath: str = "bandit_policy.pkl"):
+        """Saves the SGDClassifier policy to disk."""
+        joblib.dump(self.policy, filepath)

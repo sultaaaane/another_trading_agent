@@ -6,6 +6,7 @@ enabling collaboration between all agent roles in the investment team.
 """
 
 from typing import List, TypedDict, Literal, Annotated, Optional
+import operator
 from langchain_core.messages import BaseMessage
 
 
@@ -47,14 +48,18 @@ class ReviewDecision(TypedDict):
 
 class AgentState(TypedDict):
     # Conversation history — reducer appends new messages instead of replacing
-    messages: Annotated[List[BaseMessage], lambda x, y: x + y]
+    messages: Annotated[List[BaseMessage], operator.add]
 
     trading_goal: str  # The initial investment question / ticker task
-    sender: str  # Tracks which agent last acted (enables ReAct return routing)
-    turn_count: int  # Safety counter — prevents infinite loops
+    sender: Annotated[
+        str, lambda x, y: y if y is not None else x
+    ]  # Tracks which agent last acted (enables ReAct return routing)
+    turn_count: Annotated[int, operator.add]  # Safety counter — prevents infinite loops
 
     # ── Junior Analysts ──────────────────────
-    initial_theses: List[AnalystThesis]  # Accumulates from 3 parallel runs
+    initial_theses: Annotated[
+        List[AnalystThesis], operator.add
+    ]  # Accumulates from 3 parallel runs
 
     # ── CIO ──────────────────────────────────
     selected_thesis: Optional[AnalystThesis]

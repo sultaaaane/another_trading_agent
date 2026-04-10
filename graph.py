@@ -35,8 +35,8 @@ def create_agent_node(agent_name: str, runner):
     """
 
     def node(state: AgentState) -> dict:
-        print(f"  → [{agent_name}] (turn {state['turn_count']})")
-        updates = {"turn_count": state["turn_count"] + 1, "sender": agent_name}
+        print(f"  → [{agent_name}] (turn {state.get('turn_count', 0)})")
+        updates = {"turn_count": 1, "sender": agent_name}
 
         result = runner.invoke({"messages": state["messages"]})
 
@@ -56,8 +56,7 @@ def create_agent_node(agent_name: str, runner):
                     supporting_evidence=data.get("supporting_evidence", []),
                     agent_name="TechnicalAnalyst",
                 )
-                current = state.get("initial_theses") or []
-                updates["initial_theses"] = current + [thesis]
+                updates["initial_theses"] = [thesis]
 
             elif agent_name == "FundamentalAnalyst":
                 thesis = AnalystThesis(
@@ -65,8 +64,7 @@ def create_agent_node(agent_name: str, runner):
                     supporting_evidence=data.get("supporting_evidence", []),
                     agent_name="FundamentalAnalyst",
                 )
-                current = state.get("initial_theses") or []
-                updates["initial_theses"] = current + [thesis]
+                updates["initial_theses"] = [thesis]
 
             elif agent_name == "SentimentAnalyst":
                 thesis = AnalystThesis(
@@ -74,8 +72,7 @@ def create_agent_node(agent_name: str, runner):
                     supporting_evidence=data.get("supporting_evidence", []),
                     agent_name="SentimentAnalyst",
                 )
-                current = state.get("initial_theses") or []
-                updates["initial_theses"] = current + [thesis]
+                updates["initial_theses"] = [thesis]
 
             elif agent_name == "CIO":
                 idx = data.get("selected_thesis_index", 0)
@@ -240,21 +237,36 @@ def build_graph(strategist_runner_override=None):
     workflow.add_node("execute_tools", ToolNode(ALL_TOOLS))
     workflow.add_node("aggregate_theses", aggregate_theses_node)
 
-    # ── Junior Analysts run IN PARALLEL from START ───────────────────
-    workflow.add_edge(START, "TechnicalAnalyst")
+    # ── Junior Analysts run SEQUENTIALLY to ease local LLM load ──────
     workflow.add_edge(START, "FundamentalAnalyst")
-    workflow.add_edge(START, "SentimentAnalyst")
 
-    # ── ReAct edges for Junior Analysts ─────────────────────────────
-    for analyst in ["TechnicalAnalyst", "FundamentalAnalyst", "SentimentAnalyst"]:
-        workflow.add_conditional_edges(
-            analyst,
-            tools_or_next("aggregate_theses"),
-            {
-                "execute_tools": "execute_tools",
-                "aggregate_theses": "aggregate_theses",
-            },
-        )
+    # ── ReAct edges for Junior Analysts (Sequential) ─────────────────
+    workflow.add_conditional_edges(
+        "FundamentalAnalyst",
+        tools_or_next("SentimentAnalyst"),
+        {
+            "execute_tools": "execute_tools",
+            "SentimentAnalyst": "SentimentAnalyst",
+        },
+    )
+
+    workflow.add_conditional_edges(
+        "SentimentAnalyst",
+        tools_or_next("TechnicalAnalyst"),
+        {
+            "execute_tools": "execute_tools",
+            "TechnicalAnalyst": "TechnicalAnalyst",
+        },
+    )
+
+    workflow.add_conditional_edges(
+        "TechnicalAnalyst",
+        tools_or_next("aggregate_theses"),
+        {
+            "execute_tools": "execute_tools",
+            "aggregate_theses": "aggregate_theses",
+        },
+    )
 
     # ── After aggregation → CIO selects best thesis ──────────────────
     workflow.add_edge("aggregate_theses", "CIO")
