@@ -36,13 +36,13 @@ CIO_LLM = ChatOllama(
 
 # Tier 2 — Mid-size reasoning (Senior Strategist — this is the PPO-trained model)
 STRATEGIST_LLM = ChatOllama(
-    model="mistral",
+    model="qwen3:latest",
     temperature=0.1,
 )
 
 # Tier 3 — Largest, most critical (Review Board + Portfolio Manager)
 REVIEW_LLM = ChatOllama(
-    model="mistral",
+    model="qwen3:latest",
     temperature=0.0,
 )
 
