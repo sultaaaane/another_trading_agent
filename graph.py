@@ -225,15 +225,13 @@ def aggregate_theses_node(state: AgentState) -> dict:
 # ─────────────────────────────────────────────
 
 
-def build_graph(strategist_override=None) -> StateGraph:
+def build_graph(strategist_runner_override=None):
     """
-    Compiles the full multi-agent LangGraph StateGraph.
-
-    Pass `strategist_override` to swap in a different LLM for the
-    Senior Strategist nodes (used during PPO training).
+    Constructs the LangGraph StateGraph.
     """
-    runners = build_all_runners(strategist_override)
     workflow = StateGraph(AgentState)
+
+    runners = build_all_runners(strategist_runner_override)
 
     # ── Add all agent nodes ──────────────────────────────────────────
     for name, runner in runners.items():
@@ -304,6 +302,6 @@ def build_graph(strategist_override=None) -> StateGraph:
     return workflow
 
 
-def compile_graph(strategist_override=None):
+def compile_graph(strategist_runner_override=None):
     """Builds and compiles the graph, ready to invoke."""
-    return build_graph(strategist_override).compile()
+    return build_graph(strategist_runner_override).compile()

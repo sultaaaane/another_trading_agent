@@ -183,7 +183,7 @@ def phase3_ppo(
         # Build graph with the selected prompt variant for StrategyRefiner
         custom_llm = ChatOllama(model="mistral", temperature=0.1)
         override_runner = create_agent_runner(custom_llm, variant_prompt, ALL_TOOLS)
-        graph = compile_graph(strategist_override=override_runner)
+        graph = compile_graph(strategist_runner_override=override_runner)
 
         record = run_rollout(task, graph, rollout_id=f"p3-{i:03d}")
         ppo.update(variant_idx, record.reward)
